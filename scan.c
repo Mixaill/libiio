@@ -43,15 +43,24 @@ ssize_t iio_scan_context_get_info_list(struct iio_scan_context *ctx,
 			token; token = iio_strtok_r(NULL, ",", &rest)) {
 
 		/* Since tokens are all null terminated, it's safe to use strcmp on them */
-		if (WITH_LOCAL_BACKEND && !strcmp(token, "local")) {
+#if WITH_LOCAL_BACKEND
+		if (!strcmp(token, "local")) {
 			ret = local_context_scan(&scan_result);
-		} else if (WITH_USB_BACKEND && (!strcmp(token, "usb") ||
-						!strncmp(token, "usb=", sizeof("usb=") - 1))) {
+		} else
+#endif
+#if WITH_USB_BACKEND
+		 if (!strcmp(token, "usb") ||
+						!strncmp(token, "usb=", sizeof("usb=") - 1)) {
 			token = token[3] == '=' ? token + 4 : NULL;
 			ret = usb_context_scan(&scan_result, token);
-		} else if (HAVE_DNS_SD && !strcmp(token, "ip")) {
+		} else
+#endif
+#if HAVE_DNS_SD
+		if (!strcmp(token, "ip")) {
 			ret = dnssd_context_scan(&scan_result);
-		} else {
+		} else
+#endif
+		{
 			ret = -ENODEV;
 		}
 		if (ret < 0)
@@ -60,7 +69,7 @@ ssize_t iio_scan_context_get_info_list(struct iio_scan_context *ctx,
 
 	*info = scan_result.info;
 
-	if (scan_result.info && scan_result.size > 1) {
+	if (scan_result.size > 1) {
 		qsort(scan_result.info, scan_result.size,
 		      sizeof(struct iio_context_info *),
 		      iio_context_info_compare);
